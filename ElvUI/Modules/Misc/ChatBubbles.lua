@@ -241,24 +241,37 @@ local function ChatBubble_OnEvent(self, event, msg, sender, _, _, _, _, _, _, _,
 end
 
 local lastChildern, numChildren = 0, 0
-local function findChatBubbles(...)
-	for i = lastChildern + 1, numChildren do
-		local frame = select(i, ...)
+local discoveryFrames,discoveryIndex
+local discoverySeen=setmetatable({},{__mode="k"})
+local function findChatBubbles()
+    if not discoveryFrames then
+        discoveryFrames={WorldGetChildren(WorldFrame)};discoveryIndex=1
+        lastChildern=#discoveryFrames
+    end
+    local started=debugprofilestop and debugprofilestop() or 0
+    local visited=0
+    while discoveryIndex<=#discoveryFrames do
+        local frame=discoveryFrames[discoveryIndex];discoveryIndex=discoveryIndex+1;visited=visited+1
+        if frame and not discoverySeen[frame] then
+            discoverySeen[frame]=true
+
 		if not frame.isSkinnedElvUI and M:IsChatBubble(frame) then
 			M:SkinBubble(frame)
 		end
-	end
+        end
+        if visited>=128 or debugprofilestop and debugprofilestop()-started>=0.5 then break end
+    end
+    if discoveryIndex>#discoveryFrames then discoveryFrames=nil;discoveryIndex=nil end
 end
 
 local function ChatBubble_OnUpdate(self, elapsed)
 	self.lastupdate = self.lastupdate + elapsed
-	if self.lastupdate < .1 then return end
+	if self.lastupdate < .1 and not discoveryFrames then return end
 	self.lastupdate = 0
 
 	numChildren = WorldGetNumChildren(WorldFrame)
-	if lastChildern ~= numChildren then
-		findChatBubbles(WorldGetChildren(WorldFrame))
-		lastChildern = numChildren
+	if lastChildern ~= numChildren or discoveryFrames then
+		findChatBubbles()
 	end
 end
 
