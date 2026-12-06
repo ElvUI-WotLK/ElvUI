@@ -835,21 +835,34 @@ function NP:SetMouseoverFrame(frame)
 	end
 end
 
-local function findNewPlate(...)
-	for i = lastChildern + 1, numChildren do
-		local frame = select(i, ...)
+local discoveryFrames,discoveryIndex
+local discoverySeen=setmetatable({},{__mode="k"})
+local function findNewPlate()
+    if not discoveryFrames then
+        discoveryFrames={WorldGetChildren(WorldFrame)};discoveryIndex=1
+        lastChildern=#discoveryFrames
+    end
+    local started=debugprofilestop and debugprofilestop() or 0
+    local visited=0
+    while discoveryIndex<=#discoveryFrames do
+        local frame=discoveryFrames[discoveryIndex];discoveryIndex=discoveryIndex+1;visited=visited+1
+        if frame and not discoverySeen[frame] then
+            discoverySeen[frame]=true
+
 		local region = frame:GetRegions()
 		if region and region:GetObjectType() == "Texture" and region:GetTexture() == OVERLAY and not NP.CreatedPlates[frame] then
 			NP:OnCreated(frame)
 		end
-	end
+        end
+        if visited>=128 or debugprofilestop and debugprofilestop()-started>=0.5 then break end
+    end
+    if discoveryIndex>#discoveryFrames then discoveryFrames=nil;discoveryIndex=nil end
 end
 
 function NP:OnUpdate()
 	numChildren = WorldGetNumChildren(WorldFrame)
-	if lastChildern ~= numChildren then
-		findNewPlate(WorldGetChildren(WorldFrame))
-		lastChildern = numChildren
+	if lastChildern ~= numChildren or discoveryFrames then
+		findNewPlate()
 	end
 
 	for frame in pairs(NP.VisiblePlates) do
