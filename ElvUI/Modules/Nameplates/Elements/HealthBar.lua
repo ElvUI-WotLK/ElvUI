@@ -142,17 +142,32 @@ function NP:Update_HealthBar(frame)
 	end
 end
 
+local function geometryNumber(n)
+    return type(n) == "number" and n == n and n > 0 and n <= 100000
+end
 function NP:Configure_HealthBarScale(frame, scale, noPlayAnimation)
+    local kind = frame and frame.UnitType
+    local units = self.db and self.db.units
+    local health = units and units[kind] and units[kind].health
+    local defaults = P.nameplates and P.nameplates.units and P.nameplates.units[kind]
+    defaults = defaults and defaults.health
+    local width, height = health and health.width, health and health.height
+    if not geometryNumber(width) then width = defaults and defaults.width end
+    if not geometryNumber(height) then height = defaults and defaults.height end
+    if not frame or not frame.Health or not geometryNumber(width) or not geometryNumber(height)
+        or not geometryNumber(scale) or not geometryNumber(width * scale) or not geometryNumber(height * scale) then
+        return false
+    end
 	if noPlayAnimation then
-		frame.Health:SetWidth(self.db.units[frame.UnitType].health.width * scale)
-		frame.Health:SetHeight(self.db.units[frame.UnitType].health.height * scale)
+		frame.Health:SetWidth(width * scale)
+		frame.Health:SetHeight(height * scale)
 	else
 		if frame.Health.scale:IsPlaying() then
 			frame.Health.scale:Stop()
 		end
 
-		frame.Health.scale.width:SetChange(self.db.units[frame.UnitType].health.width * scale)
-		frame.Health.scale.height:SetChange(self.db.units[frame.UnitType].health.height * scale)
+		frame.Health.scale.width:SetChange(width * scale)
+		frame.Health.scale.height:SetChange(height * scale)
 		frame.Health.scale:Play()
 	end
 end
